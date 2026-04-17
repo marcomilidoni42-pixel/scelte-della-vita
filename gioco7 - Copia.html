@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Linea Sottile: Prevenzione e Scelte</title>
+    <style>
+        :root {
+            --bg: #09090b;
+            --card: #18181b;
+            --accent: #3b82f6;
+            --danger: #ef4444;
+            --success: #10b981;
+            --text: #f4f4f5;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Schermata di Setup */
+        #start-screen {
+            position: absolute;
+            inset: 0;
+            background: var(--bg);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .setup-box {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 1px solid #27272a;
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+        }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 0.75rem;
+            margin: 1.5rem 0;
+            border-radius: 0.5rem;
+            border: 1px solid #3f3f46;
+            background: #000;
+            color: white;
+            text-align: center;
+        }
+
+        .emoji-selector {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 1rem 0;
+        }
+
+        .emoji-option {
+            font-size: 2rem; padding: 10px; cursor: pointer; border-radius: 0.5rem; border: 2px solid transparent;
+        }
+
+        .emoji-option.selected { border-color: var(--accent); background: #27272a; }
+
+        /* Game UI */
+        #game-container { display: none; width: 100%; height: 100%; }
+
+        #character-side {
+            width: 30%;
+            background: linear-gradient(180deg, #18181b 0%, #09090b 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center; border-right: 1px solid #27272a;
+        }
+
+        #avatar { font-size: 9rem; transition: transform 0.3s ease; }
+        #char-name { font-size: 1.5rem; font-weight: bold; margin-top: 1rem; color: var(--accent); }
+
+        #game-side { width: 70%; padding: 3rem; display: flex; flex-direction: column; overflow-y: auto; }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-label { font-size: 0.875rem; color: #a1a1aa; margin-bottom: 0.25rem; display: block; }
+        .stat-bar { height: 8px; background: #27272a; border-radius: 4px; overflow: hidden; }
+        .stat-fill { height: 100%; transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* Gameplay */
+        #story-text { font-size: 1.25rem; line-height: 1.6; margin-bottom: 2.5rem; min-height: 100px; color: #e4e4e7; }
+        
+        .choice-btn {
+            display: block; width: 100%; padding: 1.25rem; margin-bottom: 1rem;
+            background: var(--card); color: white; border: 1px solid #27272a;
+            border-radius: 0.75rem; cursor: pointer; text-align: left; font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:hover { border-color: var(--accent); background: #27272a; transform: translateX(10px); }
+        
+        .critical { animation: shake 0.5s infinite; filter: grayscale(0.5) sepia(0.5) hue-rotate(-50deg); }
+        @keyframes shake { 0%, 100% { transform: translate(0,0); } 25% { transform: translate(2px, 2px); } 75% { transform: translate(-2px, -2px); } }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div class="setup-box">
+            <h1 style="color:var(--accent); margin-bottom: 0;">LINEA SOTTILE</h1>
+            <p style="color: #a1a1aa;">Prevenzione e Consapevolezza</p>
+            <input type="text" id="name-input" placeholder="Nome Personaggio" maxlength="15">
+            <div class="emoji-selector">
+                <span class="emoji-option selected" onclick="selectEmoji(this, '😊')">😊</span>
+                <span class="emoji-option" onclick="onclick=selectEmoji(this, '🐱')">🐱</span>
+                <span class="emoji-option" onclick="selectEmoji(this, '🤖')">🤖</span>
+                <span class="emoji-option" onclick="selectEmoji(this, '🕶️')">🕶️</span>
+            </div>
+            <button class="choice-btn" style="text-align:center; background:var(--accent); font-weight:bold; border:none;" onclick="startGame()">INIZIA PERCORSO</button>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <div id="character-side">
+            <div id="avatar">😊</div>
+            <div id="char-name">Nome</div>
+            <p id="status-bubble" style="margin-top:20px; font-style:italic; opacity:0.6; text-align:center; padding:0 20px; font-size: 0.9rem;"></p>
+        </div>
+
+        <div id="game-side">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                <h2 id="day-display" style="margin:0; color:var(--accent);">GIORNO 1</h2>
+                <span id="phase-display" style="font-weight:bold; opacity:0.7;">Mattina</span>
+            </div>
+            
+            <div class="stats-grid">
+                <div><span class="stat-label">Salute Fisica</span><div class="stat-bar"><div id="bar-salute" class="stat-fill" style="background:var(--success); width:100%"></div></div></div>
+                <div><span class="stat-label">Equilibrio Mentale</span><div class="stat-bar"><div id="bar-mente" class="stat-fill" style="background:#60a5fa; width:100%"></div></div></div>
+                <div><span class="stat-label">Relazioni Sociali</span><div class="stat-bar"><div id="bar-social" class="stat-fill" style="background:#a855f7; width:100%"></div></div></div>
+                <div><span class="stat-label">Livello Dipendenza</span><div class="stat-bar"><div id="bar-stress" class="stat-fill" style="background:var(--danger); width:0%"></div></div></div>
+            </div>
+
+            <p id="story-text"></p>
+            <div id="choices-container"></div>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            name: "Giocatore",
+            emoji: "😊",
+            day: 1,
+            phase: 0,
+            stats: { salute: 100, mente: 100, social: 70, stress: 0 },
+            usedEvents: []
+        };
+
+        const emojiStates = {
+            "😊": { ok: "😊", mid: "😐", bad: "🤕", lost: "💀" },
+            "🐱": { ok: "🐱", mid: "😿", bad: "🙀", lost: "🧟" },
+            "🤖": { ok: "🤖", mid: "📟", bad: "⚠️", lost: "🔌" },
+            "🕶️": { ok: "🕶️", mid: "🤨", bad: "😰", lost: "😵" }
+        };
+
+        // Database di eventi mirati sulla prevenzione delle dipendenze
+        const eventPool = [
+            { id: 1, q: "Ti senti sotto pressione per un esame o un lavoro. Un conoscente ti offre una pillola per 'concentrarti meglio'.", c: [
+                { t: "Rifiuti: la salute mentale non è una scorciatoia", e: {mente: 10, stress: -10} },
+                { t: "Accetti: la dipendenza da farmaci inizia così", e: {salute: -15, mente: -10, stress: 25} },
+                { t: "Dici di no ma resti incuriosito", e: {stress: 5} }
+            ]},
+            { id: 2, q: "Sei annoiato e solo. Senti l'impulso impulsivo di spendere soldi in scommesse online o loot box.", c: [
+                { t: "Esci a fare sport: combatti la ludopatia", e: {salute: 10, mente: 5, stress: -10} },
+                { t: "Punti pochi soldi: è l'inizio del gioco d'azzardo", e: {mente: -5, stress: 15} },
+                { t: "Chiami un amico per distrarti", e: {social: 15} }
+            ]},
+            { id: 3, q: "A una festa ti offrono una sostanza spacciata per 'innocua' solo per divertirti di più.", c: [
+                { t: "Dici di no: non hai bisogno di quello per divertirti", e: {mente: 10, salute: 5, stress: -15} },
+                { t: "Provi: rischi l'abuso di sostanze", e: {salute: -20, mente: -15, stress: 30} },
+                { t: "Ti allontani dal gruppo tossico", e: {social: -10, mente: 10} }
+            ]},
+            { id: 4, q: "Passi tutta la notte davanti allo schermo. La dipendenza tecnologica ti sta isolando.", c: [
+                { t: "Spegni tutto: riprendi il controllo del tuo tempo", e: {mente: 10, salute: 5, stress: -10} },
+                { t: "Continui fino all'alba: rinforzi la dipendenza", e: {salute: -15, mente: -15, stress: 20} },
+                { t: "Metti un timer per limitarti", e: {mente: 5} }
+            ]},
+            { id: 5, q: "Ti senti giù di morale. Qualcuno suggerisce che bere alcolici aiuti a dimenticare i problemi.", c: [
+                { t: "Affronti il problema parlando con qualcuno", e: {social: 20, mente: 10, stress: -5} },
+                { t: "Bevi per dimenticare: l'alcolismo è una trappola", e: {salute: -20, mente: -10, stress: 25} },
+                { t: "Ti tieni tutto dentro", e: {mente: -5, stress: 5} }
+            ]},
+            { id: 6, q: "Inizi a mentire ai tuoi cari per nascondere quanto tempo o soldi spendi in una tua abitudine.", c: [
+                { t: "Dici la verità: l'onestà rompe la catena", e: {social: 15, mente: 10, stress: -10} },
+                { t: "Continui a mentire: la dipendenza si nutre di segreti", e: {social: -20, stress: 20} },
+                { t: "Ti isoli ancora di più", e: {social: -15} }
+            ]},
+            { id: 7, q: "Senti un forte desiderio fisico di ripetere un comportamento dannoso. È il segnale dell'astinenza.", c: [
+                { t: "Chiedi aiuto professionale o a un adulto", e: {mente: 20, salute: 10, stress: -20} },
+                { t: "Cedi al desiderio: perdi terreno", e: {salute: -15, stress: 25} },
+                { t: "Resisti da solo con fatica", e: {mente: 5, salute: -5} }
+            ]},
+            { id: 8, q: "Ti rendi conto che i tuoi interessi (sport, hobby) non ti danno più piacere senza quella 'abitudine'.", c: [
+                { t: "Ti sforzi di riprendere i tuoi hobby sani", e: {mente: 15, stress: -10} },
+                { t: "Abbandoni tutto: la dipendenza ha vinto", e: {mente: -20, salute: -10, stress: 30} },
+                { t: "Cerchi nuovi interessi", e: {mente: 5, social: 5} }
+            ]}
+        ];
+
+        function selectEmoji(el, emoji) {
+            document.querySelectorAll('.emoji-option').forEach(opt => opt.classList.remove('selected'));
+            el.classList.add('selected');
+            state.emoji = emoji;
+        }
+
+        function startGame() {
+            const name = document.getElementById("name-input").value;
+            if(name) state.name = name;
+            document.getElementById("start-screen").style.display = "none";
+            document.getElementById("game-container").style.display = "flex";
+            document.getElementById("char-name").textContent = state.name;
+            updateUI();
+        }
+
+        function updateUI() {
+            if(state.day > 10) return endGame();
+            if(state.stats.salute <= 0 || state.stats.mente <= 0) return endGame(true);
+
+            document.getElementById("day-display").textContent = `GIORNO ${state.day}`;
+            document.getElementById("phase-display").textContent = ["Mattina", "Pomeriggio", "Sera"][state.phase];
+
+            // Aggiornamento Barre
+            for(let s in state.stats) {
+                let val = Math.max(0, Math.min(100, state.stats[s]));
+                state.stats[s] = val;
+                document.getElementById(`bar-${s}`).style.width = val + "%";
+            }
+
+            // Aggiornamento Avatar
+            const av = document.getElementById("avatar");
+            const bb = document.getElementById("status-bubble");
+            const set = emojiStates[state.emoji];
+
+            if(state.stats.stress > 70) {
+                av.textContent = set.lost; av.className = "critical";
+                bb.textContent = '"Sento di aver perso la mia libertà..."';
+            } else if(state.stats.stress > 35) {
+                av.textContent = set.bad; av.className = "";
+                bb.textContent = '"È una lotta continua contro me stesso."';
+            } else if(state.stats.mente < 60) {
+                av.textContent = set.mid; av.className = "";
+                bb.textContent = '"Mi sento confuso e stanco."';
+            } else {
+                av.textContent = set.ok; av.className = "";
+                bb.textContent = '"Sono padrone delle mie scelte."';
+            }
+
+            renderChoice();
+        }
+
+        function renderChoice() {
+            let available = eventPool.filter(e => !state.usedEvents.includes(e.id));
+            if(available.length === 0) { state.usedEvents = []; available = eventPool; }
+            
+            const event = available[Math.floor(Math.random() * available.length)];
+            state.usedEvents.push(event.id);
+
+            document.getElementById("story-text").textContent = event.q;
+            const container = document.getElementById("choices-container");
+            container.innerHTML = "";
+
+            event.c.forEach(choice => {
+                const btn = document.createElement("button");
+                btn.className = "choice-btn";
+                btn.textContent = choice.t;
+                btn.onclick = () => {
+                    for(let e in choice.e) state.stats[e] += choice.e[e];
+                    state.phase++;
+                    if(state.phase > 2) { state.phase = 0; state.day++; }
+                    updateUI();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function endGame(lost = false) {
+            const victory = !lost && state.stats.stress < 40;
+            const side = document.getElementById("game-side");
+            
+            side.innerHTML = `
+                <h1 style="color:${victory ? 'var(--success)' : 'var(--danger)'}; font-size: 3rem; margin-top:0;">
+                    ${victory ? 'VITTORIA' : 'SCONFITTA'}
+                </h1>
+                <p style="font-size:1.2rem;">${victory ? 'Hai protetto la tua vita dalle dipendenze.' : 'Le catene delle dipendenze si sono strette troppo.'}</p>
+                <div style="background:rgba(255,255,255,0.05); padding:2rem; border-radius:1rem; margin:2rem 0; border-left: 4px solid ${victory ? 'var(--success)' : 'var(--danger)'}">
+                    <strong>Messaggio importante:</strong><br><br>
+                    ${victory ? 
+                        "Hai capito che la vera forza sta nel saper dire di no e nel cercare supporto nelle persone care. La prevenzione è un atto di amore verso se stessi." : 
+                        "Questo gioco simula quanto sia facile scivolare in abitudini distruttive. Se senti di perdere il controllo nella vita reale, non aver paura: parlarne con un esperto o un familiare è il primo passo per tornare liberi."}
+                </div>
+                <button class="choice-btn" style="text-align:center; background:var(--accent); border:none;" onclick="location.reload()">RICOMINCIA PERCORSO</button>
+            `;
+            document.getElementById("avatar").textContent = victory ? "🏆" : "🤕";
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
